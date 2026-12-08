@@ -1,0 +1,54 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:  # Manual trigger
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Cordova
+        run: npm install -g cordova
+
+      - name: Create Cordova project
+        run: |
+          cordova create SpaceMinigun com.devilpro.spaceminigun "Space Minigun Shooter"
+          rm -rf SpaceMinigun/www/*
+          cp -r index.html css js README.md SpaceMinigun/www/
+          # Make sure index.html is at root of www
+          ls -la SpaceMinigun/www/
+
+      - name: Add Android platform
+        working-directory: SpaceMinigun
+        run: cordova platform add android
+
+      - name: Build Debug APK
+        working-directory: SpaceMinigun
+        run: cordova build android --debug -- --gradleArg=-Dorg.gradle.daemon=false
+
+      - name: Find and list APK
+        run: find SpaceMinigun/platforms/android -name "*.apk" || true
+
+      - name: Upload APK as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Space-Minigun-Shooter-APK
+          path: SpaceMinigun/platforms/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
