@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Spaceship Minigun Shooter</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="480" height="720"></canvas>
+
+    <div id="ui">
+      <div id="score">Score: 0</div>
+      <div id="level">Level 1</div>
+      <div id="lives">❤ ❤ ❤</div>
+    </div>
+
+    <div id="overlay">
+      <h1>SPACESHIP MINIGUN</h1>
+      <p>Hold + Drag = Minigun Mode</p>
+      <div class="controls">
+        <b>Mobile:</b><br>
+        Screen pe finger HOLD karo aur DRAG karo<br>
+        Jis direction mein drag = usi taraf continuous goliyan<br><br>
+        <b>PC:</b><br>
+        Mouse HOLD karke drag karo<br>
+        Ya arrows + SPACE
+      </div>
+      <button id="start-btn">START GAME</button>
+    </div>
+
+    <div id="game-over">
+      <h1>GAME OVER</h1>
+      <div id="final-score">Score: 0</div>
+      <p>The invaders got through...</p>
+      <button id="restart-btn">PLAY AGAIN</button>
+    </div>
+
+    <div id="tap-hint">Hold + Drag = Minigun Fire</div>
+  </div>
+
+  <script src="js/game.js"></script>
+</body>
+</html>

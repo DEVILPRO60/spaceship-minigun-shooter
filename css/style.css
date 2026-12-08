@@ -1,0 +1,132 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  touch-action: none;
+}
+
+body {
+  background: #0a0a1a;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  overflow: hidden;
+  color: #fff;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#game-container {
+  position: relative;
+  box-shadow: 0 0 40px rgba(0, 150, 255, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  background: radial-gradient(ellipse at center, #0d1b2a 0%, #050510 100%);
+  cursor: crosshair;
+}
+
+#ui {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  font-size: 17px;
+  text-shadow: 0 0 8px #0af;
+}
+
+#score { color: #0ff; }
+#lives { color: #f66; }
+#level { color: #ff0; }
+
+#overlay,
+#game-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 20, 0.88);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  z-index: 10;
+}
+
+#overlay h1,
+#game-over h1 {
+  font-size: 40px;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, #0ff, #08f);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+#overlay p,
+#game-over p {
+  font-size: 15px;
+  margin: 6px 0;
+  color: #aad;
+}
+
+#overlay .controls {
+  margin: 14px 0;
+  font-size: 14px;
+  color: #8cf;
+  line-height: 1.75;
+}
+
+#start-btn,
+#restart-btn {
+  margin-top: 16px;
+  padding: 14px 40px;
+  font-size: 20px;
+  background: linear-gradient(135deg, #06f, #0af);
+  border: none;
+  border-radius: 30px;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(0, 150, 255, 0.5);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+#start-btn:hover,
+#restart-btn:hover,
+#start-btn:active,
+#restart-btn:active {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(0, 200, 255, 0.8);
+}
+
+#game-over {
+  display: none;
+}
+
+#final-score {
+  font-size: 26px;
+  color: #0ff;
+  margin: 12px 0;
+}
+
+#tap-hint {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: #6cf;
+  font-size: 13px;
+  pointer-events: none;
+  opacity: 0.85;
+}
