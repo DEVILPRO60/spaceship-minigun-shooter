@@ -35,7 +35,7 @@ let boss = null;
 let bossActive = false;
 let bossDefeated = false;
 
-const BOSS_MAX_HP = 100000000000000; // 100 Trillion
+const BOSS_MAX_HP = 100000; // 1 Lakh
 
 const player = {
   x: canvas.width / 2,
@@ -235,6 +235,7 @@ function formatHP(num) {
   if (num >= 1e12) return (num / 1e12).toFixed(1) + 'T';
   if (num >= 1e9) return (num / 1e9).toFixed(1) + 'B';
   if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+  if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
   return Math.ceil(num).toString();
 }
 
