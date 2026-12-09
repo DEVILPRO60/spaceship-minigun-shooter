@@ -22,12 +22,18 @@ let frame = 0;
 let spawnTimer = 0;
 let spawnRate = 55;
 let enemySpeed = 1.5;
+let shotCount = 0; // for critical hits
 
 // Admin Mode
 let adminUnlocked = false;
 let godMode = false;
 let maxFireRate = false;
 const ADMIN_PASSWORD = 'DEVILPRO60';
+
+// ========== BOSS ==========
+let boss = null;
+let bossActive = false;
+let bossDefeated = false;
 
 const player = {
   x: canvas.width / 2,
@@ -43,6 +49,7 @@ let bullets = [];
 let enemies = [];
 let particles = [];
 let stars = [];
+let bossBullets = [];
 
 const keys = {};
 let isFiring = false;
@@ -102,7 +109,7 @@ canvas.addEventListener('touchend', e => {
 });
 canvas.addEventListener('touchcancel', () => { isFiring = false; });
 
-// Mouse - Minigun
+// Mouse
 canvas.addEventListener('mousedown', e => {
   if (!gameRunning || paused) return;
   isFiring = true;
@@ -131,52 +138,58 @@ function createStars() {
   }
 }
 
+function spawnBoss() {
+  boss = {
+    x: canvas.width / 2,
+    y: 120,
+    width: 140,
+    height: 90,
+    hp: 10000,
+    maxHp: 10000,
+    shootTimer: 0,
+    moveDir: 1,
+    defeated: false
+  };
+  bossActive = true;
+  enemies = []; // clear normal enemies during boss
+}
+
 function shoot() {
   if (player.cooldown > 0) return;
+
+  shotCount++;
+  const isCritical = (shotCount % 10 === 0);
+  const damage = isCritical ? 800 : (100 + Math.floor(Math.random() * 50));
 
   const speed = 14;
   const spread = (level >= 4 || maxFireRate) ? 0.12 : 0.05;
 
-  bullets.push({
-    x: player.x,
-    y: player.y - 8,
-    vx: Math.cos(player.angle) * speed,
-    vy: Math.sin(player.angle) * speed,
-    r: 4,
-    life: 90,
-    color: '#0ff'
-  });
+  const makeBullet = (angleOffset, r, color) => {
+    bullets.push({
+      x: player.x,
+      y: player.y - 8,
+      vx: Math.cos(player.angle + angleOffset) * speed,
+      vy: Math.sin(player.angle + angleOffset) * speed,
+      r: isCritical ? r + 2 : r,
+      life: 90,
+      color: isCritical ? '#ff0' : color,
+      damage: damage,
+      critical: isCritical
+    });
+  };
 
-  if (level >= 2 || maxFireRate) {
-    bullets.push({
-      x: player.x, y: player.y - 8,
-      vx: Math.cos(player.angle + spread) * speed,
-      vy: Math.sin(player.angle + spread) * speed,
-      r: 3.5, life: 80, color: '#08f'
-    });
-  }
-  if (level >= 3 || maxFireRate) {
-    bullets.push({
-      x: player.x, y: player.y - 8,
-      vx: Math.cos(player.angle - spread) * speed,
-      vy: Math.sin(player.angle - spread) * speed,
-      r: 3.5, life: 80, color: '#08f'
-    });
-  }
-  if (level >= 5 || maxFireRate) {
-    bullets.push({
-      x: player.x, y: player.y - 8,
-      vx: Math.cos(player.angle + spread * 1.8) * (speed - 1),
-      vy: Math.sin(player.angle + spread * 1.8) * (speed - 1),
-      r: 3, life: 70, color: '#4df'
-    });
-  }
+  makeBullet(0, 4, '#0ff');
 
-  // Faster cooldown in admin max fire
+  if (level >= 2 || maxFireRate) makeBullet(spread, 3.5, '#08f');
+  if (level >= 3 || maxFireRate) makeBullet(-spread, 3.5, '#08f');
+  if (level >= 5 || maxFireRate) makeBullet(spread * 1.8, 3, '#4df');
+
   player.cooldown = maxFireRate ? 2 : (level >= 6 ? 3 : level >= 4 ? 5 : level >= 2 ? 7 : 9);
 }
 
 function spawnEnemy() {
+  if (bossActive) return; // no normal enemies during boss
+
   const types = [
     { w: 34, h: 34, hp: 1, speedMult: 1.0, color: '#f44', points: 100 },
     { w: 44, h: 38, hp: 2, speedMult: 0.75, color: '#f84', points: 200 },
@@ -215,6 +228,63 @@ function createExplosion(x, y, color, count = 16) {
       color
     });
   }
+}
+
+function drawBoss() {
+  if (!boss || boss.defeated) return;
+
+  const b = boss;
+  ctx.save();
+  ctx.translate(b.x, b.y);
+
+  // Main body
+  ctx.fillStyle = '#444';
+  ctx.shadowColor = '#f00';
+  ctx.shadowBlur = 25;
+
+  // Big ship body
+  ctx.beginPath();
+  ctx.moveTo(0, -45);
+  ctx.lineTo(-70, 20);
+  ctx.lineTo(-50, 40);
+  ctx.lineTo(50, 40);
+  ctx.lineTo(70, 20);
+  ctx.closePath();
+  ctx.fill();
+
+  // Core
+  ctx.fillStyle = '#f33';
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wings
+  ctx.fillStyle = '#666';
+  ctx.fillRect(-85, 5, 30, 12);
+  ctx.fillRect(55, 5, 30, 12);
+
+  // Guns
+  ctx.fillStyle = '#222';
+  ctx.fillRect(-25, 30, 8, 20);
+  ctx.fillRect(17, 30, 8, 20);
+
+  ctx.restore();
+
+  // Boss HP Bar (top of screen)
+  const barWidth = 300;
+  const barX = (canvas.width - barWidth) / 2;
+  ctx.fillStyle = '#333';
+  ctx.fillRect(barX, 12, barWidth, 16);
+  ctx.fillStyle = '#f00';
+  ctx.fillRect(barX, 12, barWidth * (b.hp / b.maxHp), 16);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(barX, 12, barWidth, 16);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`BOSS HP: ${Math.ceil(b.hp)} / 10000`, canvas.width / 2, 25);
 }
 
 function drawPlayer() {
@@ -278,11 +348,9 @@ function drawPlayer() {
     ctx.lineTo(aimX, aimY);
     ctx.stroke();
     ctx.setLineDash([]);
-
     ctx.beginPath();
     ctx.arc(aimX, aimY, 16, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(0, 255, 255, 0.55)';
-    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(aimX, aimY, 3, 0, Math.PI * 2);
@@ -308,13 +376,6 @@ function drawEnemy(e) {
   ctx.ellipse(0, -e.height / 6, e.width / 4, e.height / 3, 0, Math.PI, 0);
   ctx.fill();
 
-  ctx.fillStyle = '#fff';
-  for (let i = -1; i <= 1; i++) {
-    ctx.beginPath();
-    ctx.arc(i * e.width / 4, e.height / 8, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   if (e.hp < e.maxHp) {
     ctx.shadowBlur = 0;
     const barW = e.width;
@@ -329,15 +390,16 @@ function drawEnemy(e) {
 function drawBullet(b) {
   ctx.save();
   ctx.shadowColor = b.color;
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = b.critical ? 20 : 12;
   ctx.fillStyle = b.color;
   ctx.beginPath();
   ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha = 0.35;
-  ctx.beginPath();
-  ctx.arc(b.x - b.vx * 0.35, b.y - b.vy * 0.35, b.r * 0.8, 0, Math.PI * 2);
-  ctx.fill();
+  if (b.critical) {
+    ctx.fillStyle = '#ff0';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('CRIT!', b.x - 12, b.y - 12);
+  }
   ctx.restore();
 }
 
@@ -350,6 +412,7 @@ function update() {
   if (!gameRunning || paused) return;
   frame++;
 
+  // Player movement
   if (keys['ArrowLeft'] || keys['KeyA']) player.x -= player.speed;
   if (keys['ArrowRight'] || keys['KeyD']) player.x += player.speed;
   player.x = Math.max(30, Math.min(canvas.width - 30, player.x));
@@ -360,11 +423,9 @@ function update() {
     if (!isFiring) player.angle = -Math.PI / 2;
     shoot();
   }
+  if (isFiring) shoot();
 
-  if (isFiring) {
-    shoot();
-  }
-
+  // Bullets
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx;
@@ -375,10 +436,80 @@ function update() {
     }
   }
 
-  spawnTimer++;
-  if (spawnTimer >= spawnRate) {
-    spawnEnemy();
-    spawnTimer = 0;
+  // Boss logic
+  if (bossActive && boss && !boss.defeated) {
+    // Move side to side
+    boss.x += boss.moveDir * 1.8;
+    if (boss.x > canvas.width - 80 || boss.x < 80) boss.moveDir *= -1;
+
+    // Boss shooting
+    boss.shootTimer++;
+    if (boss.shootTimer > 40) {
+      boss.shootTimer = 0;
+      const dmg = 500 + Math.floor(Math.random() * 200);
+      bossBullets.push({
+        x: boss.x,
+        y: boss.y + 40,
+        vx: (player.x - boss.x) * 0.02,
+        vy: 4 + Math.random() * 2,
+        r: 8,
+        damage: dmg,
+        life: 120
+      });
+    }
+
+    // Player bullets hit boss
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      if (Math.abs(b.x - boss.x) < boss.width / 2 && Math.abs(b.y - boss.y) < boss.height / 2) {
+        boss.hp -= b.damage;
+        createExplosion(b.x, b.y, b.critical ? '#ff0' : '#0ff', b.critical ? 14 : 6);
+        bullets.splice(i, 1);
+
+        if (boss.hp <= 0) {
+          boss.hp = 0;
+          boss.defeated = true;
+          bossActive = false;
+          bossDefeated = true;
+          createExplosion(boss.x, boss.y, '#f00', 60);
+          createExplosion(boss.x, boss.y, '#ff0', 40);
+          score += 50000;
+          updateUI();
+        }
+      }
+    }
+  }
+
+  // Boss bullets
+  for (let i = bossBullets.length - 1; i >= 0; i--) {
+    const bb = bossBullets[i];
+    bb.x += bb.vx;
+    bb.y += bb.vy;
+    bb.life--;
+
+    if (Math.abs(bb.x - player.x) < 20 && Math.abs(bb.y - player.y) < 20) {
+      if (!godMode) {
+        lives--;
+        updateUI();
+        createExplosion(player.x, player.y, '#f00', 15);
+        if (lives <= 0) endGame();
+      }
+      bossBullets.splice(i, 1);
+      continue;
+    }
+
+    if (bb.life <= 0 || bb.y > canvas.height + 20) {
+      bossBullets.splice(i, 1);
+    }
+  }
+
+  // Normal enemies (only if no boss)
+  if (!bossActive) {
+    spawnTimer++;
+    if (spawnTimer >= spawnRate) {
+      spawnEnemy();
+      spawnTimer = 0;
+    }
   }
 
   for (let i = enemies.length - 1; i >= 0; i--) {
@@ -400,7 +531,7 @@ function update() {
     for (let j = bullets.length - 1; j >= 0; j--) {
       const b = bullets[j];
       if (Math.abs(b.x - e.x) < e.width / 2 + 7 && Math.abs(b.y - e.y) < e.height / 2 + 7) {
-        e.hp--;
+        e.hp -= 1;
         createExplosion(b.x, b.y, '#0ff', 6);
         bullets.splice(j, 1);
         if (e.hp <= 0) {
@@ -408,11 +539,18 @@ function update() {
           score += e.points;
           enemies.splice(i, 1);
           updateUI();
-          if (score >= level * 1600) {
+
+          // Level up
+          if (score >= level * 1600 && !bossActive) {
             level++;
             enemySpeed += 0.3;
             spawnRate = Math.max(16, spawnRate - 5);
             updateUI();
+
+            // Spawn boss at level 10
+            if (level >= 10 && !bossDefeated && !bossActive) {
+              spawnBoss();
+            }
           }
         }
         break;
@@ -431,6 +569,7 @@ function update() {
     }
   }
 
+  // Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx;
@@ -459,6 +598,21 @@ function draw() {
     ctx.fill();
   });
 
+  // Boss
+  if (bossActive && boss) drawBoss();
+
+  // Boss bullets
+  bossBullets.forEach(bb => {
+    ctx.save();
+    ctx.shadowColor = '#f00';
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = '#f55';
+    ctx.beginPath();
+    ctx.arc(bb.x, bb.y, bb.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
   bullets.forEach(drawBullet);
   enemies.forEach(drawEnemy);
   if (gameRunning) drawPlayer();
@@ -481,6 +635,14 @@ function draw() {
     ctx.textAlign = 'center';
     ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
   }
+
+  // Boss warning
+  if (bossActive && boss && frame % 40 < 20) {
+    ctx.fillStyle = '#f00';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚠ BOSS FIGHT ⚠', canvas.width / 2, 55);
+  }
 }
 
 function updateUI() {
@@ -500,9 +662,14 @@ function startGame() {
   spawnTimer = 0;
   spawnRate = 55;
   enemySpeed = 1.5;
+  shotCount = 0;
   bullets = [];
   enemies = [];
   particles = [];
+  bossBullets = [];
+  boss = null;
+  bossActive = false;
+  bossDefeated = false;
   player.x = canvas.width / 2;
   player.angle = -Math.PI / 2;
   player.cooldown = 0;
@@ -527,7 +694,7 @@ function endGame() {
   gameOverScreen.style.display = 'flex';
 }
 
-// ========== ADMIN FUNCTIONS ==========
+// Admin functions
 document.getElementById('admin-login-btn').addEventListener('click', () => {
   adminModal.style.display = 'flex';
   adminPassInput.value = '';
@@ -571,6 +738,9 @@ document.getElementById('btn-level').addEventListener('click', () => {
   enemySpeed += 0.3;
   spawnRate = Math.max(16, spawnRate - 5);
   updateUI();
+  if (level >= 10 && !bossDefeated && !bossActive) {
+    spawnBoss();
+  }
 });
 
 document.getElementById('btn-maxfire').addEventListener('click', function() {
@@ -588,7 +758,6 @@ document.getElementById('btn-close-admin').addEventListener('click', () => {
   adminPanel.style.display = 'none';
 });
 
-// Show admin panel again if unlocked (double tap score or something)
 scoreEl.style.pointerEvents = 'auto';
 scoreEl.addEventListener('click', () => {
   if (adminUnlocked && gameRunning) {
