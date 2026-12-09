@@ -22,7 +22,7 @@ let frame = 0;
 let spawnTimer = 0;
 let spawnRate = 55;
 let enemySpeed = 1.5;
-let shotCount = 0; // for critical hits
+let shotCount = 0;
 
 // Admin Mode
 let adminUnlocked = false;
@@ -34,6 +34,8 @@ const ADMIN_PASSWORD = 'DEVILPRO60';
 let boss = null;
 let bossActive = false;
 let bossDefeated = false;
+
+const BOSS_MAX_HP = 100000000000000; // 100 Trillion
 
 const player = {
   x: canvas.width / 2,
@@ -82,7 +84,7 @@ window.addEventListener('keyup', e => {
   keys[e.code] = false;
 });
 
-// Touch - Minigun
+// Touch
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
   if (!gameRunning || paused) return;
@@ -144,14 +146,14 @@ function spawnBoss() {
     y: 120,
     width: 140,
     height: 90,
-    hp: 10000,
-    maxHp: 10000,
+    hp: BOSS_MAX_HP,
+    maxHp: BOSS_MAX_HP,
     shootTimer: 0,
     moveDir: 1,
     defeated: false
   };
   bossActive = true;
-  enemies = []; // clear normal enemies during boss
+  enemies = [];
 }
 
 function shoot() {
@@ -179,7 +181,6 @@ function shoot() {
   };
 
   makeBullet(0, 4, '#0ff');
-
   if (level >= 2 || maxFireRate) makeBullet(spread, 3.5, '#08f');
   if (level >= 3 || maxFireRate) makeBullet(-spread, 3.5, '#08f');
   if (level >= 5 || maxFireRate) makeBullet(spread * 1.8, 3, '#4df');
@@ -188,7 +189,7 @@ function shoot() {
 }
 
 function spawnEnemy() {
-  if (bossActive) return; // no normal enemies during boss
+  if (bossActive) return;
 
   const types = [
     { w: 34, h: 34, hp: 1, speedMult: 1.0, color: '#f44', points: 100 },
@@ -230,6 +231,13 @@ function createExplosion(x, y, color, count = 16) {
   }
 }
 
+function formatHP(num) {
+  if (num >= 1e12) return (num / 1e12).toFixed(1) + 'T';
+  if (num >= 1e9) return (num / 1e9).toFixed(1) + 'B';
+  if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+  return Math.ceil(num).toString();
+}
+
 function drawBoss() {
   if (!boss || boss.defeated) return;
 
@@ -237,12 +245,10 @@ function drawBoss() {
   ctx.save();
   ctx.translate(b.x, b.y);
 
-  // Main body
   ctx.fillStyle = '#444';
   ctx.shadowColor = '#f00';
   ctx.shadowBlur = 25;
 
-  // Big ship body
   ctx.beginPath();
   ctx.moveTo(0, -45);
   ctx.lineTo(-70, 20);
@@ -252,39 +258,36 @@ function drawBoss() {
   ctx.closePath();
   ctx.fill();
 
-  // Core
   ctx.fillStyle = '#f33';
   ctx.beginPath();
   ctx.arc(0, 0, 18, 0, Math.PI * 2);
   ctx.fill();
 
-  // Wings
   ctx.fillStyle = '#666';
   ctx.fillRect(-85, 5, 30, 12);
   ctx.fillRect(55, 5, 30, 12);
 
-  // Guns
   ctx.fillStyle = '#222';
   ctx.fillRect(-25, 30, 8, 20);
   ctx.fillRect(17, 30, 8, 20);
 
   ctx.restore();
 
-  // Boss HP Bar (top of screen)
-  const barWidth = 300;
+  // Boss HP Bar
+  const barWidth = 340;
   const barX = (canvas.width - barWidth) / 2;
   ctx.fillStyle = '#333';
-  ctx.fillRect(barX, 12, barWidth, 16);
+  ctx.fillRect(barX, 10, barWidth, 18);
   ctx.fillStyle = '#f00';
-  ctx.fillRect(barX, 12, barWidth * (b.hp / b.maxHp), 16);
+  ctx.fillRect(barX, 10, barWidth * (b.hp / b.maxHp), 18);
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 2;
-  ctx.strokeRect(barX, 12, barWidth, 16);
+  ctx.strokeRect(barX, 10, barWidth, 18);
 
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 13px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`BOSS HP: ${Math.ceil(b.hp)} / 10000`, canvas.width / 2, 25);
+  ctx.fillText(`BOSS HP: ${formatHP(b.hp)} / ${formatHP(b.maxHp)}`, canvas.width / 2, 23);
 }
 
 function drawPlayer() {
@@ -412,7 +415,6 @@ function update() {
   if (!gameRunning || paused) return;
   frame++;
 
-  // Player movement
   if (keys['ArrowLeft'] || keys['KeyA']) player.x -= player.speed;
   if (keys['ArrowRight'] || keys['KeyD']) player.x += player.speed;
   player.x = Math.max(30, Math.min(canvas.width - 30, player.x));
@@ -425,7 +427,6 @@ function update() {
   }
   if (isFiring) shoot();
 
-  // Bullets
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx;
@@ -438,11 +439,9 @@ function update() {
 
   // Boss logic
   if (bossActive && boss && !boss.defeated) {
-    // Move side to side
     boss.x += boss.moveDir * 1.8;
     if (boss.x > canvas.width - 80 || boss.x < 80) boss.moveDir *= -1;
 
-    // Boss shooting
     boss.shootTimer++;
     if (boss.shootTimer > 40) {
       boss.shootTimer = 0;
@@ -458,7 +457,6 @@ function update() {
       });
     }
 
-    // Player bullets hit boss
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       if (Math.abs(b.x - boss.x) < boss.width / 2 && Math.abs(b.y - boss.y) < boss.height / 2) {
@@ -503,7 +501,6 @@ function update() {
     }
   }
 
-  // Normal enemies (only if no boss)
   if (!bossActive) {
     spawnTimer++;
     if (spawnTimer >= spawnRate) {
@@ -540,14 +537,12 @@ function update() {
           enemies.splice(i, 1);
           updateUI();
 
-          // Level up
           if (score >= level * 1600 && !bossActive) {
             level++;
             enemySpeed += 0.3;
             spawnRate = Math.max(16, spawnRate - 5);
             updateUI();
 
-            // Spawn boss at level 10
             if (level >= 10 && !bossDefeated && !bossActive) {
               spawnBoss();
             }
@@ -569,7 +564,6 @@ function update() {
     }
   }
 
-  // Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx;
@@ -598,10 +592,8 @@ function draw() {
     ctx.fill();
   });
 
-  // Boss
   if (bossActive && boss) drawBoss();
 
-  // Boss bullets
   bossBullets.forEach(bb => {
     ctx.save();
     ctx.shadowColor = '#f00';
@@ -636,7 +628,6 @@ function draw() {
     ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
   }
 
-  // Boss warning
   if (bossActive && boss && frame % 40 < 20) {
     ctx.fillStyle = '#f00';
     ctx.font = 'bold 22px sans-serif';
@@ -694,7 +685,7 @@ function endGame() {
   gameOverScreen.style.display = 'flex';
 }
 
-// Admin functions
+// Admin
 document.getElementById('admin-login-btn').addEventListener('click', () => {
   adminModal.style.display = 'flex';
   adminPassInput.value = '';
