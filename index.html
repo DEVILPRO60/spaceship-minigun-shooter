@@ -16,8 +16,11 @@
       <div id="lives">❤ ❤ ❤</div>
     </div>
 
+    <!-- Admin Badge -->
+    <div id="admin-badge" style="display:none;">ADMIN MODE</div>
+
     <div id="overlay">
-      <h1>SPACESHIP MINIGUN</h1>
+      <h1 id="game-title">SPACESHIP MINIGUN</h1>
       <p>Hold + Drag = Minigun Mode</p>
       <div class="controls">
         <b>Mobile:</b><br>
@@ -28,6 +31,31 @@
         Ya arrows + SPACE
       </div>
       <button id="start-btn">START GAME</button>
+      <button id="admin-login-btn" style="margin-top:12px;background:linear-gradient(135deg,#333,#555);font-size:14px;padding:10px 24px;">Admin Login</button>
+    </div>
+
+    <!-- Admin Password Modal -->
+    <div id="admin-modal" style="display:none;">
+      <div class="admin-box">
+        <h2>Admin Access</h2>
+        <input type="password" id="admin-pass" placeholder="Enter Password" maxlength="20">
+        <div id="admin-error" style="color:#f55;font-size:13px;margin-top:8px;display:none;">Wrong Password</div>
+        <div style="margin-top:16px;">
+          <button id="admin-submit">Login</button>
+          <button id="admin-cancel" style="background:#444;margin-left:10px;">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Panel (in-game) -->
+    <div id="admin-panel" style="display:none;">
+      <div class="admin-panel-title">ADMIN PANEL</div>
+      <button class="admin-btn" id="btn-god">God Mode: OFF</button>
+      <button class="admin-btn" id="btn-lives">+5 Lives</button>
+      <button class="admin-btn" id="btn-level">Skip Level</button>
+      <button class="admin-btn" id="btn-maxfire">Max Fire Rate</button>
+      <button class="admin-btn" id="btn-clear">Clear Enemies</button>
+      <button class="admin-btn" id="btn-close-admin">Close Panel</button>
     </div>
 
     <div id="game-over">

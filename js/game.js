@@ -7,6 +7,11 @@ const livesEl = document.getElementById('lives');
 const levelEl = document.getElementById('level');
 const finalScoreEl = document.getElementById('final-score');
 const tapHint = document.getElementById('tap-hint');
+const adminBadge = document.getElementById('admin-badge');
+const adminModal = document.getElementById('admin-modal');
+const adminPanel = document.getElementById('admin-panel');
+const adminPassInput = document.getElementById('admin-pass');
+const adminError = document.getElementById('admin-error');
 
 let gameRunning = false;
 let paused = false;
@@ -17,6 +22,12 @@ let frame = 0;
 let spawnTimer = 0;
 let spawnRate = 55;
 let enemySpeed = 1.5;
+
+// Admin Mode
+let adminUnlocked = false;
+let godMode = false;
+let maxFireRate = false;
+const ADMIN_PASSWORD = 'DEVILPRO60';
 
 const player = {
   x: canvas.width / 2,
@@ -124,7 +135,7 @@ function shoot() {
   if (player.cooldown > 0) return;
 
   const speed = 14;
-  const spread = level >= 4 ? 0.09 : 0.05;
+  const spread = (level >= 4 || maxFireRate) ? 0.12 : 0.05;
 
   bullets.push({
     x: player.x,
@@ -136,7 +147,7 @@ function shoot() {
     color: '#0ff'
   });
 
-  if (level >= 2) {
+  if (level >= 2 || maxFireRate) {
     bullets.push({
       x: player.x, y: player.y - 8,
       vx: Math.cos(player.angle + spread) * speed,
@@ -144,7 +155,7 @@ function shoot() {
       r: 3.5, life: 80, color: '#08f'
     });
   }
-  if (level >= 3) {
+  if (level >= 3 || maxFireRate) {
     bullets.push({
       x: player.x, y: player.y - 8,
       vx: Math.cos(player.angle - spread) * speed,
@@ -152,7 +163,7 @@ function shoot() {
       r: 3.5, life: 80, color: '#08f'
     });
   }
-  if (level >= 5) {
+  if (level >= 5 || maxFireRate) {
     bullets.push({
       x: player.x, y: player.y - 8,
       vx: Math.cos(player.angle + spread * 1.8) * (speed - 1),
@@ -161,7 +172,8 @@ function shoot() {
     });
   }
 
-  player.cooldown = level >= 6 ? 3 : level >= 4 ? 5 : level >= 2 ? 7 : 9;
+  // Faster cooldown in admin max fire
+  player.cooldown = maxFireRate ? 2 : (level >= 6 ? 3 : level >= 4 ? 5 : level >= 2 ? 7 : 9);
 }
 
 function spawnEnemy() {
@@ -213,10 +225,10 @@ function drawPlayer() {
   ctx.translate(x, y);
   ctx.rotate(player.angle + Math.PI / 2);
 
-  ctx.shadowColor = '#0af';
+  ctx.shadowColor = godMode ? '#0f0' : '#0af';
   ctx.shadowBlur = 16;
 
-  ctx.fillStyle = '#2af';
+  ctx.fillStyle = godMode ? '#0f6' : '#2af';
   ctx.beginPath();
   ctx.moveTo(0, -24);
   ctx.lineTo(-18, 16);
@@ -256,7 +268,6 @@ function drawPlayer() {
   }
   ctx.restore();
 
-  // Aim line + reticle
   if (isFiring && gameRunning) {
     ctx.save();
     ctx.strokeStyle = 'rgba(0, 255, 255, 0.22)';
@@ -378,9 +389,11 @@ function update() {
 
     if (e.y > canvas.height + 40) {
       enemies.splice(i, 1);
-      lives--;
-      updateUI();
-      if (lives <= 0) endGame();
+      if (!godMode) {
+        lives--;
+        updateUI();
+        if (lives <= 0) endGame();
+      }
       continue;
     }
 
@@ -410,9 +423,11 @@ function update() {
       createExplosion(e.x, e.y, e.color, 20);
       createExplosion(player.x, player.y, '#0af', 14);
       enemies.splice(i, 1);
-      lives--;
-      updateUI();
-      if (lives <= 0) endGame();
+      if (!godMode) {
+        lives--;
+        updateUI();
+        if (lives <= 0) endGame();
+      }
     }
   }
 
@@ -479,7 +494,7 @@ function startGame() {
   gameOverScreen.style.display = 'none';
   tapHint.style.display = 'block';
   score = 0;
-  lives = 3;
+  lives = adminUnlocked ? 99 : 3;
   level = 1;
   frame = 0;
   spawnTimer = 0;
@@ -496,15 +511,90 @@ function startGame() {
   paused = false;
   updateUI();
   createStars();
+
+  if (adminUnlocked) {
+    adminBadge.style.display = 'block';
+    adminPanel.style.display = 'flex';
+  }
 }
 
 function endGame() {
   gameRunning = false;
   isFiring = false;
   tapHint.style.display = 'none';
+  adminPanel.style.display = 'none';
   finalScoreEl.textContent = 'Score: ' + score;
   gameOverScreen.style.display = 'flex';
 }
+
+// ========== ADMIN FUNCTIONS ==========
+document.getElementById('admin-login-btn').addEventListener('click', () => {
+  adminModal.style.display = 'flex';
+  adminPassInput.value = '';
+  adminError.style.display = 'none';
+  adminPassInput.focus();
+});
+
+document.getElementById('admin-cancel').addEventListener('click', () => {
+  adminModal.style.display = 'none';
+});
+
+document.getElementById('admin-submit').addEventListener('click', () => {
+  const pass = adminPassInput.value.trim();
+  if (pass === ADMIN_PASSWORD) {
+    adminUnlocked = true;
+    adminModal.style.display = 'none';
+    adminBadge.style.display = 'block';
+    alert('Admin Mode Unlocked!');
+  } else {
+    adminError.style.display = 'block';
+  }
+});
+
+adminPassInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('admin-submit').click();
+});
+
+document.getElementById('btn-god').addEventListener('click', function() {
+  godMode = !godMode;
+  this.textContent = 'God Mode: ' + (godMode ? 'ON' : 'OFF');
+  this.style.background = godMode ? '#0a0' : '#063';
+});
+
+document.getElementById('btn-lives').addEventListener('click', () => {
+  lives += 5;
+  updateUI();
+});
+
+document.getElementById('btn-level').addEventListener('click', () => {
+  level++;
+  enemySpeed += 0.3;
+  spawnRate = Math.max(16, spawnRate - 5);
+  updateUI();
+});
+
+document.getElementById('btn-maxfire').addEventListener('click', function() {
+  maxFireRate = !maxFireRate;
+  this.textContent = maxFireRate ? 'Max Fire: ON' : 'Max Fire Rate';
+  this.style.background = maxFireRate ? '#0a0' : '#063';
+});
+
+document.getElementById('btn-clear').addEventListener('click', () => {
+  enemies.forEach(e => createExplosion(e.x, e.y, e.color, 12));
+  enemies = [];
+});
+
+document.getElementById('btn-close-admin').addEventListener('click', () => {
+  adminPanel.style.display = 'none';
+});
+
+// Show admin panel again if unlocked (double tap score or something)
+scoreEl.style.pointerEvents = 'auto';
+scoreEl.addEventListener('click', () => {
+  if (adminUnlocked && gameRunning) {
+    adminPanel.style.display = adminPanel.style.display === 'none' ? 'flex' : 'none';
+  }
+});
 
 document.getElementById('start-btn').addEventListener('click', startGame);
 document.getElementById('restart-btn').addEventListener('click', startGame);
